@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+cfg/paths.yml
+outputs/
+results/
+pretrained/
+wandb/
+*.pt
+*.pth
+*.npz
+*.npy
+*.log

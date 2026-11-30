@@ -1,0 +1,110 @@
+version: 1
+name: radcbm_visual_v1
+description: >
+  Prune concepts that are non-visual, temporal, or overly generic (e.g., report
+  status / severity-only tokens) to keep the RadCBM bottleneck interpretable.
+  Intended for CXR settings (MIMIC-CXR / CheXpert-style labels).
+
+# Extra patterns treated as "overall normality / lack of acute disease".
+# These augment the built-in normality heuristic in concept_bank_pruning.py.
+normality_regexes:
+  - "(?i)\\bclear\\b"
+  - "(?i)\\bno (?:acute|significant)\\b"
+  - "(?i)\\bunremarkable\\b"
+  - "(?i)\\bno abnormal\\b"
+  - "(?i)\\bno abnormality\\b"
+  - "(?i)\\bnormal\\b"
+  - "(?i)\\bnormality\\b"
+
+# Drop exact canonical names (safe, deterministic denylist).
+drop_names:
+  - Abnormal
+  - Abnormal smallness
+  - Acute disease
+  - Angle appearance
+  - Borderline laboratory finding
+  - Change made
+  - Chest clear
+  - Chronic disease, NOS
+  - Complication, NOS
+  - Decreasing
+  - Decreased blood volume
+  - Dental crowding measure
+  - Density finding
+  - Disease, NOS
+  - Does not change position
+  - Finding
+  - Finding of general observation of appearance
+  - Finding of respiratory volume
+  - Fit and well
+  - General development
+  - Haemodynamically stable
+  - Improved
+  - Increased level (laboratory finding)
+  - Increased size (finding)
+  - Lowered (qualifier value)
+  - Mass of body structure
+  - Mediastinal finding
+  - Moderate
+  - Monitoring status
+  - Much better
+  - No abnormality of bone
+  - Nodules present
+  - Device used
+  - Normal cardiac function
+  - Normal lung
+  - Normal size cardiac chamber
+  - Normal vascular flow
+  - Obscured lesion
+  - Patient condition unchanged
+  - Plain X-ray abdomen normal
+  - Postoperative state
+  - Pre-existing condition, NOS
+  - Problem, NOS
+  - Problem resolved
+  - Scarring after injury
+  - Senility
+  - Severe (severity modifier)
+  - Slightly abnormal
+  - Stabilized (qualifier value)
+  - Stress overload (finding)
+  - Superimposition
+  - Symmetrical
+  - Symptom mild
+  - Venous pressure - finding
+  - Very large
+  - Visual obscuration
+  - Wound healed (finding)
+  - Worse
+
+# Drop CUIs that would trivially encode the downstream CheXpert-5 targets.
+# This avoids an identity “concept == label” shortcut in the CBM.
+drop_cuis:
+  - C0004144  # Atelectasis
+  - C0018800  # Cardiomegaly
+  - C0521530  # Consolidation of lung
+  - C0032227  # Pleural effusion
+  - C0034063  # Pulmonary oedema (NOS)
+  - C1290938  # Feeding - ADL (finding)  (non-radiology mislink)
+  - C1859726  # Arterial tortuosity syndrome (non-radiology mislink)
+
+# SNOMED Path Guard (MRHIER+MRCONSO): drop concepts whose SNOMED hierarchy path
+# passes through known non-imaging branches (symptoms, ontology attributes, etc.).
+snomed_path_guard:
+  enabled: true
+  sab: SNOMEDCT_US
+  drop_ancestor_cuis:
+    - C0574125  # Functional finding
+    - C0449234  # Attribute
+    - C3540689  # SNOMED CT Model Component
+
+# Drop regexes (applied after frequency/category filters).
+# Keep these conservative to avoid unintentionally removing pathology concepts.
+drop_name_regexes:
+  - "(?i)\\(qualifier value\\)"
+  - "(?i)\\(severity modifier\\)"
+  - "(?i)\\blaboratory finding\\b"
+  - "(?i)^patient condition\\b"
+  - "(?i)\\b(?:improv\\w*|worsen\\w*|decreas\\w*|increas\\w*|stabiliz\\w*)\\b"
+  - "(?i)\\b(?:monitoring status|postoperative)\\b"
+  - "(?i)\\b(?:problem|disease|complication|condition)\\b\\s*,\\s*nos\\b"

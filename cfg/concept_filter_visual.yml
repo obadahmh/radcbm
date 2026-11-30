@@ -1,0 +1,57 @@
+version: 1
+name: radcbm_visual_principled_v1
+description: >
+  Principled pruning spec for RadCBM concept banks.
+  This spec avoids hand-crafted name/regex denylists and instead relies on:
+    (1) upstream mention-level suppression (modifier-only / header-like spans), and
+    (2) ontology-based SNOMED hierarchy guard rails (MRHIER+MRCONSO),
+  plus a small, auditable CUI denylist for (a) label-leakage prevention and
+  (b) a few confirmed non-imaging mislinks discovered during auditing.
+
+# Drop a small number of clearly non-imaging mislinks surfaced in audits.
+drop_cuis:
+  # --- Non-imaging mislinks (audit-derived) ---
+  - C1290938  # Feeding - ADL (finding)
+  - C1859726  # Arterial tortuosity syndrome
+
+# Ontology-driven label-leakage guard: expand label seed CUIs using SNOMED
+# hierarchy (MRHIER) and drop any concept whose (observation) CUI falls inside
+# the expanded leakage set. For triplet concepts, optional anatomy conditioning
+# can be used to avoid over-pruning generic ancestors (e.g., "effusion").
+label_leakage_guard:
+  enabled: true
+  sab: SNOMEDCT_US
+  labels:
+    - name: chexpert5_atelectasis
+      seed_cuis: [C0004144]
+    - name: chexpert5_cardiomegaly
+      seed_cuis: [C0018800, C0264732, C1302351]
+      anatomy_regex: "(heart|cardiac|cardiomediastin|mediastin)"
+    - name: chexpert5_consolidation
+      seed_cuis: [C0521530]
+    - name: chexpert5_pleural_effusion
+      seed_cuis: [C0032227, C0013687]
+      anatomy_regex: "pleur"
+    - name: chexpert5_edema
+      seed_cuis: [C0034063, C0013604]
+      anatomy_regex: "(pulmon|lung|interstitial)"
+
+# SNOMED Path Guard (MRHIER+MRCONSO): drop concepts whose SNOMED hierarchy path
+# passes through known non-imaging branches (symptoms, ontology attributes, etc.).
+snomed_path_guard:
+  enabled: true
+  sab: SNOMEDCT_US
+  # Method04: drop shallow hierarchy (keep depth==0 or depth>=min_depth).
+  min_depth: 4
+  drop_ancestor_cuis:
+    - C0574125  # Functional finding
+    - C0449234  # Attribute
+    - C3540689  # SNOMED CT Model Component
+    # Expanded non-visual SNOMED branches (defensible, ontology-level).
+    - C1285164  # Qualifier value
+    - C0585724  # Administrative statuses
+    - C0424450  # General symptom description
+    - C1319166  # Symptom severity
+    - C1272788  # Mental state, behavior and/or psychosocial function finding
+    - C1298232  # Special concept
+    - C1285556  # Navigational concept
